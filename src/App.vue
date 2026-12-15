@@ -569,7 +569,7 @@ function rescanCurrent() {
     repoPath: currentScan.value.repoPath,
     revision: currentScan.value.revision || 'HEAD',
     excludeDirs: currentScan.value.options?.excludeDirs || [],
-    excludeExts: currentScan.value.options?.excludeExts || [],
+    excludeExts: currentScan.value.options?.excludeExts ?? appConfig.value?.defaults?.excludeExts ?? [],
     firstParent: Boolean(currentScan.value.options?.firstParent),
     maxCommits: currentScan.value.options?.maxCommits || 0,
     concurrency: currentScan.value.options?.concurrency || appConfig.value?.defaults?.concurrency || 4,

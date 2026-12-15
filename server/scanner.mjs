@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 
 const execFileAsync = promisify(execFile);
 
-export const DEFAULT_EXCLUDE_EXTS = [];
+export const DEFAULT_EXCLUDE_EXTS = ['md'];
 
 export const DEFAULT_EXCLUDES = [
   'node_modules',

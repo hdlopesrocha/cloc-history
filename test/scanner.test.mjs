@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemoScan } from '../server/demo.mjs';
-import { formatCsv, normalizeExcludeExts, DEFAULT_EXCLUDES } from '../server/scanner.mjs';
+import {
+  formatCsv,
+  normalizeExcludeExts,
+  DEFAULT_EXCLUDES,
+  DEFAULT_EXCLUDE_EXTS,
+} from '../server/scanner.mjs';
 
-test('docs is excluded from scans by default', () => {
+test('docs and md files are excluded from scans by default', () => {
   assert.ok(DEFAULT_EXCLUDES.includes('docs'));
+  assert.ok(DEFAULT_EXCLUDE_EXTS.includes('md'));
 });
 
 test('extension exclusions ignore dots, case, and separators', () => {
@@ -17,7 +23,7 @@ test('demo scan is deterministic and internally consistent', () => {
 
   assert.equal(first.commits.length, 164);
   assert.equal(second.commits.length, first.commits.length);
-  assert.equal(first.languages.length, 12);
+  assert.equal(first.languages.length, 11);
   assert.equal(first.commits[0].sha, second.commits[0].sha);
   assert.equal(first.commits.at(-1).sha, second.commits.at(-1).sha);
   assert.equal(first.summary.code, first.commits.at(-1).totals.code);

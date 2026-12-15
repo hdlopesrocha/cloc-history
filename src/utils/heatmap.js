@@ -35,7 +35,8 @@ export function formatHeatHour(hour) {
 
 export function heatLevel(count, maxCount) {
   if (!count || count <= 0) return 0;
-  const ratio = Math.min(1, count / Math.max(1, maxCount));
+  const max = Math.max(1, maxCount);
+  const ratio = Math.log1p(Math.min(count, max)) / Math.log1p(max);
   return Math.min(5, Math.max(1, Math.ceil(ratio * 5)));
 }
 

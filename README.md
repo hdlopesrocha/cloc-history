@@ -16,13 +16,15 @@ customizable timeline.
 - **Language-aware charts** — stacked areas, lines, or bars. Every language gets
   its own color, legend label, share bar, and filter control.
 - **Commit heatmap** — aligned under the timeline on the same date axis and
-  zoom. Hours of the day run vertically and cell color shows commit count;
-  hover a cell for commit size, churn, and largest-commit details.
+  zoom. Hours of the day run vertically and cell color shows commit count on a
+  logarithmic scale; hover a cell for commit size, churn, and largest-commit
+  details.
 - **Customizable view** — switch between code, comments, blank lines, and total
   lines; choose chart style and color theme; recolor any language.
 - **Exclusions that fit your repo** — edit the folder and file-extension
   exclusion lists per scan (`node_modules`, `docs`, `bin`, `third_party`,
-  `vendor`, ... and `md`, `txt`, `svg`, ...). Folder names match at any depth.
+  `vendor`, ... and `md`, `txt`, `svg`, ...; `md` is excluded by default).
+  Folder names match at any depth.
 - **Line churn totals** — total lines added and deleted, summed across every
   scanned commit and shown alongside project size.
 - **Exports** — download a high-resolution PNG chart (with title and legend) or
@@ -80,7 +82,7 @@ Fill in:
 | **Repository path** | Absolute path to a local Git repository. |
 | **Revision** | Branch, tag, or commit. Defaults to `HEAD`. |
 | **Excluded folders** | Folder names skipped at any depth. One per line or comma-separated. |
-| **Excluded extensions** | File suffixes skipped at any depth, without the dot. Comma-separated. |
+| **Excluded extensions** | File suffixes skipped at any depth, without the dot. Comma-separated. Defaults to `md`. |
 | **First-parent history** | Follow only the first parent of merges for a cleaner mainline. |
 | **Latest commits only** | Limit a very large scan to the latest N commits. `0` means all. |
 | **Parallel cloc jobs** | Number of concurrent cloc processes (1–16). More jobs scan faster but use more CPU. |
@@ -99,8 +101,8 @@ cancelled. Results are saved under `.data/scans/` and appear in the sidebar.
 - **Commit heatmap** — sits directly beneath the timeline and shares its
   x-axis, zoom window, and data zoom slider. The y-axis is the hour of day in
   local time; each cell is a day, week, month, quarter, or year bucket chosen
-  from the history span. Cell color is a heat scale for the number of commits
-  in that slot. Hover a cell for average and total commit size (Git lines added
+  from the history span. Cell color is a logarithmic heat scale for the number
+  of commits in that slot. Hover a cell for average and total commit size (Git lines added
   plus deleted, or the metric change when churn data is unavailable), churn,
   and largest-commit details.
 - **Language chips** — click a label above the chart to show or hide that series.

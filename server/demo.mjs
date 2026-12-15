@@ -7,7 +7,6 @@ const LANGUAGE_PROFILES = [
   { name: 'CSS', weight: 11, firstAt: 1, initial: 840, comments: 0.08, blanks: 0.14, linesPerFile: 210 },
   { name: 'JavaScript', weight: 8, firstAt: 0, initial: 620, comments: 0.06, blanks: 0.15, linesPerFile: 155 },
   { name: 'JSON', weight: 3, firstAt: 0, initial: 240, comments: 0, blanks: 0.03, linesPerFile: 95 },
-  { name: 'Markdown', weight: 7, firstAt: 0, initial: 340, comments: 0, blanks: 0.27, linesPerFile: 80 },
   { name: 'Shell', weight: 3, firstAt: 6, initial: 110, comments: 0.11, blanks: 0.18, linesPerFile: 90 },
   { name: 'Python', weight: 5, firstAt: 28, initial: 280, comments: 0.18, blanks: 0.17, linesPerFile: 125 },
   { name: 'SQL', weight: 4, firstAt: 48, initial: 360, comments: 0.16, blanks: 0.12, linesPerFile: 150 },

@@ -623,7 +623,7 @@ async function downloadPng({ backgroundColor = '#0c1713', title = 'Codebase hist
       },
       {
         text: 'Commit heatmap',
-        subtext: 'Hour of day × date · cell color = commit count · local time',
+        subtext: 'Hour of day × date · cell color = commit count (log scale) · local time',
         left: layout.left,
         top: layout.heatmapTop - 58,
         itemGap: 4,
@@ -692,7 +692,7 @@ defineExpose({ downloadPng, resize });
         <span class="rhythm-sub">hover for size</span>
       </div>
       <div class="rhythm-legend">
-        <span class="rhythm-legend-caption">Count</span>
+        <span class="rhythm-legend-caption">Count · log</span>
         <span class="rhythm-legend-word">Less</span>
         <i v-for="level in 5" :key="level" class="rhythm-swatch" :class="`level-${level}`" />
         <span class="rhythm-legend-word">More</span>

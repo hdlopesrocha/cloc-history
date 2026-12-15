@@ -129,10 +129,20 @@ test('aligned heatmap ignores invalid dates and picks adaptive buckets', () => {
   assert.equal(chooseBucketUnit(20000), 'year');
 });
 
-test('heatmap count levels are bounded and monotonic', () => {
+test('heatmap count levels are logarithmic, bounded, and monotonic', () => {
   assert.equal(heatLevel(0, 10), 0);
-  assert.equal(heatLevel(1, 5), 1);
-  assert.equal(heatLevel(3, 5), 3);
-  assert.equal(heatLevel(5, 5), 5);
-  assert.equal(heatLevel(50, 5), 5);
+  assert.equal(heatLevel(1, 1), 5);
+  assert.equal(heatLevel(1, 100), 1);
+  assert.equal(heatLevel(10, 100), 3);
+  assert.equal(heatLevel(50, 100), 5);
+  assert.equal(heatLevel(100, 100), 5);
+  assert.equal(heatLevel(150, 100), 5);
+
+  let previous = 0;
+  for (const count of [0, 1, 2, 5, 10, 25, 50, 100]) {
+    const level = heatLevel(count, 100);
+    assert.ok(level >= previous);
+    assert.ok(level >= 0 && level <= 5);
+    previous = level;
+  }
 });
