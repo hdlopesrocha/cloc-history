@@ -60,6 +60,7 @@ const repoName = computed(() => {
 });
 
 const excludeCount = computed(() => props.job.options?.excludeDirs?.length ?? 0);
+const excludeExtCount = computed(() => props.job.options?.excludeExts?.length ?? 0);
 const currentCommit = computed(() => progress.value.commit);
 </script>
 
@@ -104,7 +105,9 @@ const currentCommit = computed(() => progress.value.commit);
         <div class="scan-meta">
           <span><Clock3 :size="13" /> {{ formatDuration(elapsed) }} elapsed</span>
           <span v-if="eta !== null"><LoaderCircle :size="13" /> ~{{ formatDuration(eta) }} left</span>
-          <span><FolderTree :size="13" /> {{ excludeCount }} folders excluded</span>
+          <span>
+            <FolderTree :size="13" /> {{ excludeCount }} folders<template v-if="excludeExtCount"> · {{ excludeExtCount }} extensions</template> excluded
+          </span>
         </div>
 
         <button class="button secondary danger-hover" type="button" :disabled="cancelling" @click="emit('cancel')">

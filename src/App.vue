@@ -230,7 +230,7 @@ const deletedDetail = computed(() => {
   if (!hasChurnData.value) return 'rescan to collect Git churn';
   return `avg ${formatNumber(commitCount.value ? Math.round(totalDeleted.value / commitCount.value) : 0)} / commit`;
 });
-const churnHint = 'Git line additions/deletions across all text files outside excluded folders. Comments and blank lines are included.';
+const churnHint = 'Git line additions/deletions across all text files outside excluded folders and extensions. Comments and blank lines are included.';
 const activeLanguageCount = computed(() => latestCommit.value?.languages.filter((language) => language.code > 0).length ?? 0);
 const historicalLanguageCount = computed(() => currentScan.value?.languages.length ?? 0);
 const filesAtHead = computed(() => latestCommit.value?.totals.files ?? 0);
@@ -268,6 +268,7 @@ const chartTypeOptions = CHART_TYPES;
 const scanMetaRange = computed(() => rangeLabel(firstDate.value, lastDate.value));
 const scanMetaCommits = computed(() => `${formatNumber(commitCount.value)} commits`);
 const excludedCount = computed(() => currentScan.value?.options?.excludeDirs?.length ?? 0);
+const excludedExtCount = computed(() => currentScan.value?.options?.excludeExts?.length ?? 0);
 const historyMode = computed(() => (currentScan.value?.options?.firstParent ? 'first-parent history' : 'all commits'));
 
 const isDemo = computed(() => Boolean(currentScan.value?.demo));
@@ -541,7 +542,6 @@ async function startScan(payload) {
     activeJob.value = job;
     pollFailures = 0;
     sidebarOpen.value = false;
-    writeStorage('cloc-history:scan-options', { ...payload, advancedOpen: false });
     pollTimer = window.setTimeout(() => pollJob(job.id), 450);
   } catch (error) {
     scanError.value = error.message;
@@ -569,6 +569,7 @@ function rescanCurrent() {
     repoPath: currentScan.value.repoPath,
     revision: currentScan.value.revision || 'HEAD',
     excludeDirs: currentScan.value.options?.excludeDirs || [],
+    excludeExts: currentScan.value.options?.excludeExts || [],
     firstParent: Boolean(currentScan.value.options?.firstParent),
     maxCommits: currentScan.value.options?.maxCommits || 0,
     concurrency: currentScan.value.options?.concurrency || appConfig.value?.defaults?.concurrency || 4,
@@ -994,7 +995,7 @@ const bootShow = computed(() => bootLoading.value && !activeJob.value);
                 · {{ formatNumber(commitCount) }}<template v-if="currentScan.availableCommits > commitCount"> of {{ formatNumber(currentScan.availableCommits) }}</template> commits included
               </span>
               <span>
-                {{ engineNote }} · {{ excludedCount }} excluded folders · {{ historyMode }}
+                {{ engineNote }} · {{ excludedCount }} folders<template v-if="excludedExtCount"> · {{ excludedExtCount }} extensions</template> excluded · {{ historyMode }}
                 <template v-if="currentScan.options?.concurrency > 1">
                   · {{ currentScan.options.concurrency }} cloc jobs
                 </template>

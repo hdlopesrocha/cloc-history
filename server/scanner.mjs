@@ -7,8 +7,11 @@ import { createHash } from 'node:crypto';
 
 const execFileAsync = promisify(execFile);
 
+export const DEFAULT_EXCLUDE_EXTS = [];
+
 export const DEFAULT_EXCLUDES = [
   'node_modules',
+  'docs',
   'bin',
   'build',
   'dist',
@@ -147,6 +150,24 @@ function splitExcludeDirs(excludeDirs) {
   return [...new Set(values.map((value) => String(value).trim()).filter(Boolean))];
 }
 
+export function normalizeExcludeExts(excludeExts) {
+  const values = Array.isArray(excludeExts)
+    ? excludeExts
+    : String(excludeExts ?? '').split(/[\n,;\s]+/);
+  return [...new Set(
+    values
+      .map((value) => String(value).trim().toLowerCase().replace(/^\*?\.?/, ''))
+      .filter(Boolean),
+  )];
+}
+
+function fileExtension(filePath) {
+  const normalized = filePath.replace(/^"|"$/g, '').replaceAll('\\', '/');
+  const base = normalized.slice(normalized.lastIndexOf('/') + 1);
+  const dot = base.lastIndexOf('.');
+  return dot > 0 ? base.slice(dot + 1).toLowerCase() : '';
+}
+
 async function listCommits({ repo, revision, firstParent, maxCommits, signal }) {
   if (!revision || revision.startsWith('-')) {
     throw new ScanError('A valid revision is required.', 'INVALID_REVISION');
@@ -236,10 +257,12 @@ function parseClocOutput(stdout, sha) {
   return { languages, totals };
 }
 
-async function countCommit({ repo, sha, excludeDirs, signal }) {
+async function countCommit({ repo, sha, excludeDirs, excludeExts, signal }) {
   const args = ['--git', '--json', '--quiet'];
   const cleaned = splitExcludeDirs(excludeDirs);
   if (cleaned.length) args.push(`--exclude-dir=${cleaned.join(',')}`);
+  const cleanedExts = normalizeExcludeExts(excludeExts);
+  if (cleanedExts.length) args.push(`--exclude-ext=${cleanedExts.join(',')}`);
   args.push(sha);
 
   const { stdout } = await run('cloc', args, { cwd: repo, signal });
@@ -250,14 +273,17 @@ function shortSha(sha) {
   return sha.slice(0, 8);
 }
 
-function isExcludedPath(filePath, excludedFolders) {
-  if (!excludedFolders.size) return false;
+function isExcludedPath(filePath, excludedFolders, excludedExts) {
   const normalized = filePath.replace(/^"|"$/g, '');
-  return normalized.split(/[\\/]/).some((part) => excludedFolders.has(part));
+  if (excludedFolders.size && normalized.split(/[\\/]/).some((part) => excludedFolders.has(part))) {
+    return true;
+  }
+  return excludedExts.size > 0 && excludedExts.has(fileExtension(normalized));
 }
 
-async function collectCommitChurn({ repo, revision, excludeDirs, signal }) {
+async function collectCommitChurn({ repo, revision, excludeDirs, excludeExts, signal }) {
   const excludedFolders = new Set(splitExcludeDirs(excludeDirs));
+  const excludedExts = new Set(normalizeExcludeExts(excludeExts));
   const baseArgs = [
     'log',
     '--reverse',
@@ -306,7 +332,7 @@ async function collectCommitChurn({ repo, revision, excludeDirs, signal }) {
     if (!current || !line) continue;
 
     const match = line.match(/^(\d+|-)\t(\d+|-)\t(.+)$/);
-    if (!match || isExcludedPath(match[3], excludedFolders)) continue;
+    if (!match || isExcludedPath(match[3], excludedFolders, excludedExts)) continue;
 
     current.filesChanged += 1;
     if (match[1] === '-' || match[2] === '-') continue; // binary file
@@ -321,6 +347,7 @@ export async function scanRepository({
   repoPath,
   revision = 'HEAD',
   excludeDirs = DEFAULT_EXCLUDES,
+  excludeExts = DEFAULT_EXCLUDE_EXTS,
   firstParent = false,
   maxCommits = 0,
   concurrency = defaultScanConcurrency(),
@@ -364,6 +391,7 @@ export async function scanRepository({
     repo: repo.repoPath,
     revision: resolvedRevision,
     excludeDirs,
+    excludeExts,
     signal,
   });
 
@@ -395,6 +423,7 @@ export async function scanRepository({
       repo: repo.repoPath,
       sha: commit.sha,
       excludeDirs,
+      excludeExts,
       signal: processController.signal,
     })
       .then((counted) => {
@@ -516,6 +545,7 @@ export async function scanRepository({
     },
     options: {
       excludeDirs: splitExcludeDirs(excludeDirs),
+      excludeExts: normalizeExcludeExts(excludeExts),
       firstParent: Boolean(firstParent),
       maxCommits: Number(maxCommits) || 0,
       concurrency: effectiveConcurrency,

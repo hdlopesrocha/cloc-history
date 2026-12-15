@@ -7,6 +7,7 @@ import {
   formatCsv,
   defaultScanConcurrency,
   DEFAULT_EXCLUDES,
+  DEFAULT_EXCLUDE_EXTS,
 } from '../server/scanner.mjs';
 
 const HELP = `
@@ -22,6 +23,9 @@ OPTIONS
   -e, --exclude <dirs>    Comma-separated folder names to skip.
                           Replaces the default exclusion list.
                           Default: ${DEFAULT_EXCLUDES.join(', ')}
+  -x, --exclude-ext <exts> Comma-separated file extensions to skip (no dot).
+                          Replaces the default extension list.
+                          Default: ${DEFAULT_EXCLUDE_EXTS.length ? DEFAULT_EXCLUDE_EXTS.join(', ') : '(none)'}
       --first-parent      Walk only the first-parent history
   -m, --max <n>           Count only the latest n commits (default: all)
   -j, --jobs <n>          Parallel cloc processes (default: ${defaultScanConcurrency()}, max: 16)
@@ -47,6 +51,7 @@ try {
       repo: { type: 'string', short: 'r' },
       revision: { type: 'string', default: 'HEAD' },
       exclude: { type: 'string', short: 'e', multiple: true },
+      'exclude-ext': { type: 'string', short: 'x', multiple: true },
       'first-parent': { type: 'boolean', default: false },
       max: { type: 'string', short: 'm', default: '0' },
       jobs: { type: 'string', short: 'j' },
@@ -90,6 +95,10 @@ const excludeDirs = values.exclude?.length
   ? values.exclude.flatMap((entry) => entry.split(',')).map((entry) => entry.trim()).filter(Boolean)
   : DEFAULT_EXCLUDES;
 
+const excludeExts = values['exclude-ext']?.length
+  ? values['exclude-ext'].flatMap((entry) => entry.split(',')).map((entry) => entry.trim()).filter(Boolean)
+  : DEFAULT_EXCLUDE_EXTS;
+
 const controller = new AbortController();
 let signalCount = 0;
 function handleInterrupt() {
@@ -127,6 +136,7 @@ try {
     repoPath: repo,
     revision: values.revision,
     excludeDirs,
+    excludeExts,
     firstParent: values['first-parent'],
     maxCommits,
     concurrency,

@@ -15,11 +15,14 @@ customizable timeline.
   to 16 cloc processes.
 - **Language-aware charts** — stacked areas, lines, or bars. Every language gets
   its own color, legend label, share bar, and filter control.
+- **Commit heatmap** — aligned under the timeline on the same date axis and
+  zoom. Hours of the day run vertically and cell color shows commit count;
+  hover a cell for commit size, churn, and largest-commit details.
 - **Customizable view** — switch between code, comments, blank lines, and total
   lines; choose chart style and color theme; recolor any language.
-- **Exclusions that fit your repo** — edit the folder exclusion list per scan
-  (`node_modules`, `bin`, `third_party`, `vendor`, ...). Excluded names match at
-  any depth.
+- **Exclusions that fit your repo** — edit the folder and file-extension
+  exclusion lists per scan (`node_modules`, `docs`, `bin`, `third_party`,
+  `vendor`, ... and `md`, `txt`, `svg`, ...). Folder names match at any depth.
 - **Line churn totals** — total lines added and deleted, summed across every
   scanned commit and shown alongside project size.
 - **Exports** — download a high-resolution PNG chart (with title and legend) or
@@ -77,6 +80,7 @@ Fill in:
 | **Repository path** | Absolute path to a local Git repository. |
 | **Revision** | Branch, tag, or commit. Defaults to `HEAD`. |
 | **Excluded folders** | Folder names skipped at any depth. One per line or comma-separated. |
+| **Excluded extensions** | File suffixes skipped at any depth, without the dot. Comma-separated. |
 | **First-parent history** | Follow only the first parent of merges for a cleaner mainline. |
 | **Latest commits only** | Limit a very large scan to the latest N commits. `0` means all. |
 | **Parallel cloc jobs** | Number of concurrent cloc processes (1–16). More jobs scan faster but use more CPU. |
@@ -92,6 +96,13 @@ cancelled. Results are saved under `.data/scans/` and appear in the sidebar.
 
 - **Timeline** — stacked area (default), stacked lines, or stacked bars. The
   metric switch applies to the chart, stats, language mix, and recent commits.
+- **Commit heatmap** — sits directly beneath the timeline and shares its
+  x-axis, zoom window, and data zoom slider. The y-axis is the hour of day in
+  local time; each cell is a day, week, month, quarter, or year bucket chosen
+  from the history span. Cell color is a heat scale for the number of commits
+  in that slot. Hover a cell for average and total commit size (Git lines added
+  plus deleted, or the metric change when churn data is unavailable), churn,
+  and largest-commit details.
 - **Language chips** — click a label above the chart to show or hide that series.
   Use **All / None** in the Language mix panel for bulk selection.
 - **Language mix** — current composition at `HEAD`; percentages are of the
@@ -105,7 +116,7 @@ cancelled. Results are saved under `.data/scans/` and appear in the sidebar.
   `added`/`deleted`/`changed_files`. This is independent of the chart's current
   language filter.
 - **PNG** — exports the current chart with the selected metric, visible
-  languages, title, and legend.
+  languages, title, legend, and the aligned commit heatmap.
 - **History scope** — the timeline counts committed Git trees. Uncommitted or
   ignored working-tree changes are not included until they are committed.
 
@@ -125,6 +136,7 @@ npm run scan -- \
   --repo ../my-project \
   --revision main \
   --exclude node_modules,dist,third_party \
+  --exclude-ext md,txt,svg \
   --first-parent \
   --max 100 \
   --jobs 8 \
@@ -176,14 +188,15 @@ intentionally not the default.
 
 1. Resolve the repository root and the commit list with `git log`.
 2. Collect per-commit Git additions/deletions with `git log --numstat`,
-   excluding configured folders.
-3. For each commit, run `cloc --git --json --quiet --exclude-dir=... <sha>`.
+   excluding configured folders and extensions.
+3. For each commit, run `cloc --git --json --quiet --exclude-dir=... --exclude-ext=... <sha>`.
 4. Parse cloc's JSON, normalize totals, and cache counts by Git tree hash.
 5. Persist the scan result and build the dashboard/CSV/PNG from that snapshot.
 
-The chart is rendered with [ECharts](https://echarts.apache.org/); PNG export
-uses a dedicated off-screen render with a title and native legend so the image
-is self-contained.
+The chart and its aligned commit heatmap are rendered in one
+[ECharts](https://echarts.apache.org/) instance with a shared time axis; PNG
+export uses a dedicated off-screen render with a title and native legend so
+the image is self-contained.
 
 ## Project structure
 
@@ -197,9 +210,10 @@ scripts/
 src/
   App.vue            Dashboard state and layout
   components/        Sidebar, chart, language mix, progress, etc.
-  utils/             Formatting, language colors, CSV/PNG downloads
+  utils/             Formatting, language colors, heatmap buckets, exports
 test/
   scanner.test.mjs   CSV and demo dataset invariants
+  heatmap.test.mjs   Time-of-day heatmap aggregation and scales
 ```
 
 ## Development
@@ -215,11 +229,13 @@ npm run scan -- --help
 
 ## Notes and limitations
 
-- Exclusions are folder names, not glob patterns. A folder named `dist` is
-  skipped wherever it appears; `.git` is always skipped.
+- Exclusions are folder names and file extensions, not glob patterns. A folder
+  named `dist` or a file ending in `.md` is skipped wherever it appears; `.git`
+  is always skipped.
 - Added/deleted totals use Git's line-diff `--numstat` output. They include all
-  text-file changes outside excluded folders (not just languages recognized by
-  cloc). Binary files contribute to `changed_files` but not line counts. Because
+  text-file changes outside excluded folders and extensions (not just languages
+  recognized by cloc). Binary files contribute to `changed_files` but not line
+  counts. Because
   they include comments and blank lines, `added − deleted` does not necessarily
   equal the code-only line count shown by cloc.
 - Merge commits are counted as their resulting tree unless you enable

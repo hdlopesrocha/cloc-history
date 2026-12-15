@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemoScan } from '../server/demo.mjs';
-import { formatCsv } from '../server/scanner.mjs';
+import { formatCsv, normalizeExcludeExts, DEFAULT_EXCLUDES } from '../server/scanner.mjs';
+
+test('docs is excluded from scans by default', () => {
+  assert.ok(DEFAULT_EXCLUDES.includes('docs'));
+});
+
+test('extension exclusions ignore dots, case, and separators', () => {
+  assert.deepEqual(normalizeExcludeExts(' .md, TXT ; *.svg\nsh '), ['md', 'txt', 'svg', 'sh']);
+});
 
 test('demo scan is deterministic and internally consistent', () => {
   const first = createDemoScan();
@@ -38,6 +46,9 @@ test('demo scan is deterministic and internally consistent', () => {
   const deleted = first.commits.reduce((sum, commit) => sum + commit.changes.deleted, 0);
   assert.equal(first.summary.added, added);
   assert.equal(first.summary.deleted, deleted);
+
+  const hours = new Set(first.commits.map((commit) => new Date(commit.date).getUTCHours()));
+  assert.ok(hours.size > 8, 'demo commits should cover a range of hours for the heatmap');
 });
 
 test('CSV export includes totals, per-language columns, and escaped fields', () => {

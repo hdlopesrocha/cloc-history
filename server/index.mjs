@@ -10,7 +10,9 @@ import {
   getClocVersion,
   formatCsv,
   defaultScanConcurrency,
+  normalizeExcludeExts,
   DEFAULT_EXCLUDES,
+  DEFAULT_EXCLUDE_EXTS,
   ScanError,
 } from './scanner.mjs';
 import { createDemoScan } from './demo.mjs';
@@ -50,6 +52,25 @@ function normalizeExcludes(value) {
   return cleaned;
 }
 
+function normalizeExcludeExtList(value) {
+  const cleaned = normalizeExcludeExts(value);
+
+  if (cleaned.length > 100) {
+    throw new ScanError('Please use no more than 100 excluded extensions.', 'INVALID_OPTIONS');
+  }
+
+  for (const entry of cleaned) {
+    if (!/^[a-z0-9][a-z0-9+_-]{0,19}$/i.test(entry)) {
+      throw new ScanError(
+        `“${entry}” is not a valid file extension. Use a suffix such as md or txt, without the dot.`,
+        'INVALID_OPTIONS',
+      );
+    }
+  }
+
+  return cleaned;
+}
+
 function normalizeScanOptions(body = {}) {
   const repoPath = typeof body.repoPath === 'string' ? body.repoPath.trim() : '';
   if (!repoPath) {
@@ -81,6 +102,7 @@ function normalizeScanOptions(body = {}) {
     repoPath,
     revision,
     excludeDirs: normalizeExcludes(body.excludeDirs ?? DEFAULT_EXCLUDES),
+    excludeExts: normalizeExcludeExtList(body.excludeExts ?? DEFAULT_EXCLUDE_EXTS),
     firstParent: body.firstParent === true,
     maxCommits: Math.floor(rawLimit),
     concurrency: Math.floor(concurrency),
@@ -205,6 +227,7 @@ app.get('/api/config', async (_req, res) => {
       repoPath: defaultRepo?.repoPath ?? defaultRepoPath,
       revision: 'HEAD',
       excludeDirs: DEFAULT_EXCLUDES,
+      excludeExts: DEFAULT_EXCLUDE_EXTS,
       firstParent: false,
       maxCommits: 0,
       concurrency: defaultScanConcurrency(),

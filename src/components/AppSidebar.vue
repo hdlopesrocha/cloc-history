@@ -28,9 +28,11 @@ const props = defineProps({
 const emit = defineEmits(['close', 'scan', 'load-scan', 'delete-scan', 'demo', 'toggle-theme']);
 
 const STORAGE_KEY = 'cloc-history:scan-options';
+const OPTIONS_VERSION = 3;
 const repoPath = ref('');
 const revision = ref('HEAD');
 const excludeText = ref('');
+const excludeExtText = ref('');
 const firstParent = ref(false);
 const maxCommits = ref(0);
 const concurrency = ref(4);
@@ -42,6 +44,15 @@ const lastDefaults = ref(null);
 
 function splitFolders(value) {
   return [...new Set(String(value ?? '').split(/[\n,]/).map((entry) => entry.trim()).filter(Boolean))];
+}
+
+function splitExtensions(value) {
+  return [...new Set(
+    String(value ?? '')
+      .split(/[\n,;\s]+/)
+      .map((entry) => entry.trim().toLowerCase().replace(/^\*?\.?/, ''))
+      .filter(Boolean),
+  )];
 }
 
 function readSavedOptions() {
@@ -61,8 +72,25 @@ watch(
     const saved = readSavedOptions();
     repoPath.value = saved?.repoPath || defaults.repoPath || '';
     revision.value = saved?.revision || defaults.revision || 'HEAD';
-    excludeText.value = (saved?.excludeDirs?.length ? saved.excludeDirs : defaults.excludeDirs || [])
-      .join('\n');
+
+    const defaultsFolders = defaults.excludeDirs || [];
+    const savedFolders = saved?.excludeDirs?.length ? saved.excludeDirs : null;
+    let formFolders = defaultsFolders;
+    if (savedFolders) {
+      let keepSaved = true;
+      if (saved?.optionsVersion !== OPTIONS_VERSION) {
+        // Migrate the legacy default list (before docs/ became a default) while
+        // preserving deliberate custom exclusion lists.
+        const previousDefaults = defaultsFolders.filter((name) => name !== 'docs');
+        const matchesPreviousDefaults = savedFolders.length === previousDefaults.length &&
+          previousDefaults.every((name) => savedFolders.includes(name));
+        if (matchesPreviousDefaults) keepSaved = false;
+      }
+      formFolders = keepSaved ? savedFolders : defaultsFolders;
+    }
+    excludeText.value = formFolders.join('\n');
+    excludeExtText.value = (saved?.excludeExts?.length ? saved.excludeExts : defaults.excludeExts || []).join('\n');
+
     firstParent.value = saved ? Boolean(saved.firstParent) : Boolean(defaults.firstParent);
     maxCommits.value = saved?.maxCommits ?? defaults.maxCommits ?? 0;
     concurrency.value = saved?.concurrency ?? defaults.concurrency ?? 4;
@@ -72,10 +100,12 @@ watch(
 );
 
 const excludeCount = computed(() => splitFolders(excludeText.value).length);
+const excludeExtCount = computed(() => splitExtensions(excludeExtText.value).length);
 
 const scanSummary = computed(() => {
   const history = firstParent.value ? 'first parent' : 'all commits';
-  return `${history} · ${excludeCount.value} excluded`;
+  const extensions = excludeExtCount.value ? ` · ${excludeExtCount.value} ext` : '';
+  return `${history} · ${excludeCount.value} folders${extensions}`;
 });
 
 function submit() {
@@ -106,10 +136,15 @@ function submit() {
     maxCommits: Math.floor(limit),
     concurrency: Math.floor(jobs),
     excludeDirs: splitFolders(excludeText.value),
+    excludeExts: splitExtensions(excludeExtText.value),
   };
 
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, advancedOpen: advancedOpen.value }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      ...payload,
+      advancedOpen: advancedOpen.value,
+      optionsVersion: OPTIONS_VERSION,
+    }));
   } catch {
     // The scan can proceed without local persistence.
   }
@@ -123,6 +158,7 @@ function resetOptions() {
   repoPath.value = defaults.repoPath || repoPath.value;
   revision.value = defaults.revision || 'HEAD';
   excludeText.value = (defaults.excludeDirs || []).join('\n');
+  excludeExtText.value = (defaults.excludeExts || []).join('\n');
   firstParent.value = Boolean(defaults.firstParent);
   maxCommits.value = defaults.maxCommits ?? 0;
   concurrency.value = defaults.concurrency ?? 4;
@@ -223,9 +259,23 @@ function loadScan(scan) {
                   rows="5"
                   spellcheck="false"
                   :disabled="scanning"
-                  placeholder="node_modules&#10;dist&#10;third_party"
+                  placeholder="node_modules&#10;docs&#10;third_party"
                 />
                 <span class="field-hint">Folder names at any depth. One per line or comma separated.</span>
+              </label>
+
+              <label class="field">
+                <span class="field-label">Excluded extensions <small>{{ excludeExtCount }}</small></span>
+                <input
+                  v-model="excludeExtText"
+                  class="field-input mono"
+                  type="text"
+                  spellcheck="false"
+                  autocomplete="off"
+                  :disabled="scanning"
+                  placeholder="md, txt, sh"
+                />
+                <span class="field-hint">File suffixes at any depth, without the dot. Comma separated.</span>
               </label>
 
               <div class="option-grid">

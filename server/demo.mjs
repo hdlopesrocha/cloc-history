@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { DEFAULT_EXCLUDES } from './scanner.mjs';
+import { DEFAULT_EXCLUDES, DEFAULT_EXCLUDE_EXTS } from './scanner.mjs';
 
 const LANGUAGE_PROFILES = [
   { name: 'TypeScript', weight: 31, firstAt: 0, initial: 2860, comments: 0.07, blanks: 0.16, linesPerFile: 165 },
@@ -22,6 +22,12 @@ const AUTHORS = [
   ['Ari Okafor', 'ari@example.dev'],
   ['Sam Rivera', 'sam@example.dev'],
   ['Noor Haddad', 'noor@example.dev'],
+];
+
+// Weighted toward working hours, with some evening, night, and early activity.
+const COMMIT_HOUR_POOL = [
+  8, 9, 9, 10, 10, 10, 11, 11, 11, 12, 12, 13, 13, 14, 14, 14,
+  15, 15, 15, 16, 16, 17, 17, 18, 18, 19, 20, 21, 22, 23, 0, 1, 7,
 ];
 
 const MESSAGES = [
@@ -173,6 +179,11 @@ export function createDemoScan() {
 
   for (let index = 0; index < commitCount; index += 1) {
     cursor += (2 + Math.floor(random() * 7)) * 24 * 60 * 60 * 1000;
+    const dayStart = new Date(cursor);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const hour = COMMIT_HOUR_POOL[Math.floor(random() * COMMIT_HOUR_POOL.length)];
+    const minute = Math.floor(random() * 60);
+    const commitTimestamp = dayStart.getTime() + (hour * 60 + minute) * 60 * 1000;
     const isRefactor = index > 18 && index % 19 === 0;
     const isSmallFix = index > 10 && random() < 0.2;
     const activeProfiles = LANGUAGE_PROFILES.filter((profile) => profile.firstAt <= index);
@@ -267,7 +278,7 @@ export function createDemoScan() {
 
     const author = AUTHORS[Math.floor(random() * AUTHORS.length)];
     const subject = index === 0 ? 'feat: initial commit' : subjects[Math.floor(random() * subjects.length)];
-    const date = new Date(cursor).toISOString();
+    const date = new Date(commitTimestamp).toISOString();
     const sha = createHash('sha1').update(`${index}:${subject}:${date}`).digest('hex');
 
     commits.push({
@@ -333,6 +344,7 @@ export function createDemoScan() {
     engine: { name: 'demo dataset', version: 'seeded sample' },
     options: {
       excludeDirs: DEFAULT_EXCLUDES,
+      excludeExts: DEFAULT_EXCLUDE_EXTS,
       firstParent: true,
       maxCommits: 0,
     },
